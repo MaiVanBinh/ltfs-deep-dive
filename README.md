@@ -51,7 +51,7 @@ Cập nhật bảng này sau mỗi bài. Một bài chỉ được tính là **X
 
 | # | Bài | Trạng thái | Sản phẩm |
 |---|---|---|---|
-| 00 | [Môi trường](lessons/00-setup.md) | ⬜ Chưa | |
+| 00 | [Môi trường](lessons/00-setup.md) | ✅ Xong (chỉ đọc) | [notes/00-setup.md](notes/00-setup.md) |
 | 01 | [Băng từ & SCSI cơ bản](lessons/01-tape-scsi-basics.md) | ⬜ Chưa | |
 | 02 | [Đặc tả LTFS](lessons/02-ltfs-spec.md) | ⬜ Chưa | |
 | 03 | [Bố cục trên băng](lessons/03-on-tape-layout.md) | ⬜ Chưa | |
