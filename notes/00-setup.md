@@ -43,6 +43,32 @@ sh /mnt/d/gemiso/ltfs-deep-dive/scripts/dump.sh /tmp/ltfs/tape    # xem bố c�
 ```
 Có thể chạy cả vòng này bằng `scripts/exp.sh`.
 
+## 0.4 Sơ đồ chuỗi build: lỗi rơi vào bước nào
+
+```mermaid
+flowchart LR
+  A["Lấy source<br/>git clone + submodule"] --> B["./autogen.sh<br/>sinh configure, Makefile.in"]
+  B --> C["./configure<br/>dò thư viện, sinh Makefile"]
+  C --> D["make<br/>biên dịch .c → .so, binary"]
+  D --> E["make install<br/>/opt/ltfs/bin, lib/ltfs, etc"]
+  E --> F["mkltfs / ltfs<br/>đọc etc/ltfs.conf, nạp plugin"]
+
+  X1["CRLF trong VERSION, *.sh"]:::err -.-> B
+  X1 -.-> C
+  X2["Thiếu fuse-devel<br/>(fuse.h, fuse.pc)"]:::err -.-> C
+  X3["Thiếu submodule uthash"]:::err -.-> D
+  X4["Quên -o tape_backend=file<br/>→ dùng mặc định sg"]:::err -.-> F
+
+  classDef err fill:#FCEBEB,stroke:#A32D2D,color:#791F1F
+```
+
+Cách đọc: lỗi xuất hiện ở bước nào thì nguyên nhân thường nằm ở **đầu vào** của bước đó.
+- `configure` hỏng: kiểm tra thư viện hệ thống và các file text (`config.log`, `cat -A`).
+- `make` hỏng: kiểm tra source có đủ chưa (submodule, header).
+- Chạy hỏng: kiểm tra cấu hình lúc chạy (`ltfs.conf`, tuỳ chọn `-o`).
+
+Bản tương tác giải mã thư mục băng giả: [diagrams/00-file-backend-decoder.html](../diagrams/00-file-backend-decoder.html). Mở bằng trình duyệt rồi bấm vào từng file.
+
 ## 1. Giải thích `scripts/build.sh`
 
 | Dòng | Làm gì | Vì sao cần |
@@ -136,6 +162,40 @@ Hai tuỳ chọn đáng biết thêm: `-o eject` (nhả băng sau unmount, dùng
 ## 7. Còn chưa hiểu / muốn hỏi thêm
 - Vì sao backend file không có thư mục con theo cartridge, trong khi code có xử lý `dirlink` (`filedebug_tc.c:1582`)? → để tìm hiểu ở bài 11.
 
-## 8. Tự đánh giá theo tiêu chí hoàn thành
+## 8. Tự kiểm tra
+
+Tự trả lời trước, rồi mới mở đáp án.
+
+**1. Bạn thấy file `0_9_R` trong thư mục băng giả. Nó là gì, và điều đó cho biết gì về IP?**
+<details><summary>Đáp án</summary>
+
+Đó là record ở block 9 của **IP**. Trong vòng đời bình thường, IP chỉ có một index ở blk 5, và index này bị ghi đè sau mỗi lần unmount. Nếu IP có record ở blk 9 thì IP đang chứa nhiều hơn một index, hoặc có dữ liệu. Có hai khả năng: index được **ghi nối tiếp** (recovery qua MAM không đặt lại append position của IP), hoặc file nhỏ được đặt lên IP theo **index criteria** (`mkltfs -r`). Kiểm tra bằng `dump.sh`: nếu nó in ra `INDEX` thì là trường hợp thứ nhất, `DATA` thì là trường hợp thứ hai.
+</details>
+
+**2. `./configure` báo `C compiler cannot create executables` nhưng `gcc --version` chạy bình thường. Bạn làm gì đầu tiên?**
+<details><summary>Đáp án</summary>
+
+Mở `config.log` và tìm đoạn `checking whether the C compiler works`. Thông báo của configure chỉ là triệu chứng, lỗi thật nằm trong log. Ở đây lỗi thật là `missing terminating " character`, nên kiểm tiếp bằng `cat -A VERSION` sẽ thấy `^M`.
+</details>
+
+**3. Nếu quên `git submodule update --init`, lỗi xuất hiện ở bước nào: `autogen`, `configure` hay `make`? Vì sao?**
+<details><summary>Đáp án</summary>
+
+Ở bước `make`. `configure` chỉ dò thư viện hệ thống, không biên dịch source của LTFS. Lỗi chỉ lộ ra khi gcc biên dịch file `.c` đầu tiên include `uthash.h`.
+</details>
+
+**4. Vì sao có `attr_0_80c` và `attr_1_80c`, trong khi các thuộc tính MAM khác chỉ có bản cho partition 0?**
+<details><summary>Đáp án</summary>
+
+`0x080C` là **coherency**, lưu generation và vị trí index cuối **của từng partition**. LTFS cần biết riêng IP đang ở generation nào và DP đang ở generation nào. Nếu DP cao hơn IP, mount suy ra IP đã cũ (ví dụ mất điện sau một lần sync chỉ ghi DP) và đọc thẳng index ở DP. Các thuộc tính khác (vendor, barcode, version) là thông tin của cả cartridge nên chỉ cần một bản.
+</details>
+
+**5. Chạy `ltfs -o devname=/tmp/ltfs/tape /mnt/ltfs` mà quên `-o tape_backend=file`. Chuyện gì xảy ra?**
+<details><summary>Đáp án</summary>
+
+`ltfs` dùng backend mặc định trong `/opt/ltfs/etc/ltfs.conf`. Trên bản build này là `default tape sg`, tức backend SCSI generic. Nó sẽ coi `/tmp/ltfs/tape` là một thiết bị SCSI và mount thất bại vì đó là một thư mục, không phải `/dev/sgN`. Bài học: backend là plugin chọn lúc chạy, không phải lúc build.
+</details>
+
+## 9. Tự đánh giá theo tiêu chí hoàn thành
 - [x] Build lại được từ đầu chỉ bằng ghi chú này (mục 0).
 - [x] Giải thích được tên file `1_9_R` trong thư mục băng giả (Q3).

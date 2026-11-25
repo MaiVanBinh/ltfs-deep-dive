@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Giải mã thư mục băng giả · LTFS backend file</title>
+<style>
+:root{--bg:#faf9f5;--card:#fff;--text:#1f1e1d;--muted:#5f5e5a;--border:#d3d1c7;--neutral:#f1efe8;--accent:#185FA5;
+--idx-bg:#EEEDFE;--idx-fg:#3C3489;--idx-bd:#534AB7;--dat-bg:#E1F5EE;--dat-fg:#085041;--dat-bd:#0F6E56;--mam-bg:#FAECE7;--mam-fg:#712B13;--mam-bd:#993C1D}
+@media (prefers-color-scheme:dark){:root{--bg:#1f1e1d;--card:#2c2c2a;--text:#f1efe8;--muted:#b4b2a9;--border:#5f5e5a;--neutral:#2c2c2a;--accent:#85B7EB;
+--idx-bg:#3C3489;--idx-fg:#CECBF6;--idx-bd:#AFA9EC;--dat-bg:#085041;--dat-fg:#9FE1CB;--dat-bd:#5DCAA5;--mam-bg:#712B13;--mam-fg:#F5C4B3;--mam-bd:#F0997B}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 20px 48px}
+h1{font-size:22px;font-weight:500;margin:0 0 4px}
+.sub{color:var(--muted);font-size:14px;margin:0 0 24px}
+.lbl{font-size:13px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 16px}
+.chip{font:12px ui-monospace,Consolas,monospace;padding:6px 8px;border-radius:6px;border:1px solid var(--border);cursor:pointer;background:var(--card);color:var(--text)}
+.chip.fm,.chip.eod{color:var(--muted)}
+.chip.idx{background:var(--idx-bg);color:var(--idx-fg);border-color:var(--idx-bd)}
+.chip.dat{background:var(--dat-bg);color:var(--dat-fg);border-color:var(--dat-bd)}
+.chip.mam{background:var(--mam-bg);color:var(--mam-fg);border-color:var(--mam-bd)}
+.chip.sel{outline:2px solid var(--accent);outline-offset:1px}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#detail{background:var(--neutral);border-radius:8px;padding:14px 16px;min-height:110px}
+#d-name{font:500 15px ui-monospace,Consolas,monospace}
+#d-meta{font-size:13px;color:var(--muted);margin:4px 0 8px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--muted)}
+.legend .chip{cursor:default;padding:2px 6px}
+footer{margin-top:28px;font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<h1>Giải mã thư mục băng giả</h1>
+<p class="sub">Backend <code>file</code> của LTFS lưu mỗi block trên băng thành một file <code>partition_block_loại</code>. Bấm vào một file (hoặc dùng Tab rồi Enter) để xem nó tương ứng với gì trên băng thật. Kịch bản: format → fileA → <code>ltfs.sync</code> → fileB → unmount.</p>
+
+<div class="lbl">Partition 0 · Index partition (IP, ID a)</div>
+<div class="row" id="p0"></div>
+<div class="lbl">Partition 1 · Data partition (DP, ID b)</div>
+<div class="row" id="p1"></div>
+<div class="lbl">MAM giả lập (bộ nhớ chip trên cartridge, không nằm trên dải băng)</div>
+<div class="row" id="mam"></div>
+
+<div id="detail" aria-live="polite">
+  <div id="d-name">Chọn một file ở trên</div>
+  <div id="d-meta">R = record (block dữ liệu), F = filemark, E = end of data</div>
+  <div id="d-desc"></div>
+</div>
+
+<div class="legend">
+  <span><span class="chip idx">x</span> index XML</span>
+  <span><span class="chip dat">x</span> dữ liệu file</span>
+  <span><span class="chip">x</span> label / FM / EOD</span>
+  <span><span class="chip mam">x</span> thuộc tính MAM</span>
+</div>
+
+<footer>Dựa trên lần chạy thật ngày 2026-11-25, LTFS commit 41b843f, WSL Rhel9Test. Định dạng tên file: <code>src/tape_drivers/generic/file/filedebug_tc.c:2518</code>; mã MAM: <code>src/libltfs/tape_ops.h:249-271</code>.</footer>
+</main>
+<script>
+const FM={c:'fm',d:'Filemark: file rỗng đánh dấu ranh giới. Trên băng thật là một dấu đặc biệt mà lệnh SPACE có thể nhảy qua. LTFS dùng FM để kẹp hai đầu mỗi index và để tách label.'};
+const EOD={c:'eod',d:'End of data: điểm kết thúc dữ liệu hợp lệ của partition. Lần ghi tiếp theo (append) bắt đầu ở đây. Mất EOD sau khi mất điện là lý do có ltfsck -z.'};
+const VOL={c:'',d:'VOL1 label (80 byte, chuẩn ANSI): cho biết đây là băng có nhãn chuẩn. Luôn là block 0 của mỗi partition.'};
+const LAB={c:'',d:'LTFS label XML: UUID volume, blocksize, partition nào là IP/DP, thời điểm format. Hai partition có bản label gần giống nhau, chỉ khác thẻ partition.'};
+const p0=[['0_0_R',VOL],['0_1_F',FM],['0_2_R',LAB],['0_3_F',FM],['0_4_F',FM],
+ ['0_5_R',{c:'idx',d:'Index generation 3 trên IP (2150 byte). Bản sao của index cuối ở DP, ghi lúc unmount và ghi đè lên bản g1 cũ ở cùng vị trí. backptr trỏ tới b/13. Mount bình thường đọc bản này trước vì IP nằm ở đầu băng nên đọc nhanh.'}],
+ ['0_6_F',FM],['0_7_E',EOD]];
+const p1=[['1_0_R',VOL],['1_1_F',FM],['1_2_R',LAB],['1_3_F',FM],['1_4_F',FM],
+ ['1_5_R',{c:'idx',d:'Index generation 1 (lúc mkltfs). Index đầu tiên luôn ở block 5. backptr rỗng vì không có gì trước nó.'}],['1_6_F',FM],
+ ['1_7_R',{c:'dat',d:'Dữ liệu fileA (300000 byte trong một record, vì nhỏ hơn blocksize 512 KB). Index g2 trỏ tới đây qua một extent: partition b, startblock 7, bytecount 300000.'}],['1_8_F',FM],
+ ['1_9_R',{c:'idx',d:'Index generation 2 (1579 byte), ghi khi gọi ltfs.sync. Chỉ DP được ghi, IP vẫn giữ g1. backptr trỏ về b/5. Đây chính là file trong câu hỏi Q3.'}],['1_10_F',FM],
+ ['1_11_R',{c:'dat',d:'Dữ liệu fileB (200000 byte), ghi sau lần sync. Nếu mất điện lúc này, chưa có index nào trỏ tới nó.'}],['1_12_F',FM],
+ ['1_13_R',{c:'idx',d:'Index generation 3, ghi lúc unmount (DP trước, IP sau). backptr trỏ về b/9. Bản ở 0_5_R cùng generation và trỏ tới đây.'}],['1_14_F',FM],['1_15_E',EOD]];
+const mam=[['attr_0_800',{c:'mam',d:'0x0800 Application vendor (IBM).'}],['attr_0_801',{c:'mam',d:'0x0801 Application name (LTFS).'}],
+ ['attr_0_802',{c:'mam',d:'0x0802 Application version (2.4.9.1).'}],['attr_0_803',{c:'mam',d:'0x0803 User medium text label.'}],
+ ['attr_0_805',{c:'mam',d:'0x0805 Text localization identifier.'}],['attr_0_806',{c:'mam',d:'0x0806 Barcode. Hệ thống thư viện băng nhận diện cartridge bằng giá trị này.'}],
+ ['attr_0_808',{c:'mam',d:'0x0808 Media pool.'}],['attr_0_80b',{c:'mam',d:'0x080B Application format version (2.4.0).'}],
+ ['attr_0_9',{c:'mam',d:'0x0009 Volume change reference: tăng mỗi khi băng bị ghi. Mount so giá trị này với coherency để biết MAM còn đáng tin không.'}],
+ ['attr_0_80c',{c:'mam',d:'0x080C Coherency của IP: generation và vị trí index cuối trên IP. Mount dùng nó để đi tắt, không phải quét cả băng.'}],
+ ['attr_1_80c',{c:'mam',d:'0x080C Coherency của DP. Nếu generation ở đây lớn hơn ở IP, mount biết IP đã cũ và đọc thẳng index ở DP (kịch bản crash).'}],
+ ['attr_0_1623',{c:'mam',d:'0x1623 Volume lock status: đánh dấu băng bị khoá ghi sau lỗi ghi nghiêm trọng.'}]];
+const TYPES={R:'record',F:'filemark',E:'end of data'};
+function meta(n){
+  if(n.startsWith('attr_')){const[,p,id]=n.split('_');return 'MAM · partition '+p+' · attribute id 0x'+id.padStart(4,'0').toUpperCase();}
+  const[p,b,t]=n.split('_');return 'Partition '+p+(p==='0'?' (IP)':' (DP)')+' · block '+b+' · loại '+TYPES[t];
+}
+let cur=null;
+function add(el,list){
+  list.forEach(([n,o])=>{
+    const b=document.createElement('button');
+    b.className='chip '+o.c;b.textContent=n.replace('attr_','');b.title=n;
+    b.addEventListener('click',()=>{
+      if(cur)cur.classList.remove('sel');b.classList.add('sel');cur=b;
+      document.getElementById('d-name').textContent=n;
+      document.getElementById('d-meta').textContent=meta(n);
+      document.getElementById('d-desc').textContent=o.d;
+    });
+    el.appendChild(b);
+  });
+}
+add(document.getElementById('p0'),p0);add(document.getElementById('p1'),p1);add(document.getElementById('mam'),mam);
+</script>
+</body>
+</html>
