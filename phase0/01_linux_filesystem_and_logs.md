@@ -116,16 +116,19 @@ Mở terminal SSH vào một máy lab Linux (có `mhvtl` hoặc bất kỳ máy 
 Trả lời ngắn gọn bằng lời của chính bạn (gửi câu trả lời cho tôi kiểm tra trước khi mở **Bài 02**):
 
 1. Khách hàng báo *"máy chủ vừa báo lỗi ổ băng lúc 14:32 hôm nay"*. Lệnh nào bạn gõ đầu tiên để xem nhân Linux có ghi nhận lỗi phần cứng vào đúng 14:32 hay không? Tại sao phải có cờ `-T`?
+trả lời: dmesg -T và -T để xem ngày giờ
 2. Bạn nhìn thấy dòng này khi gõ `ls -la /dev/sg2` và `ls -la /dev/tape/by-id/`:
    - `crw-rw---- 1 root tape 21, 2 ... /dev/sg2`
    - `lrwxrwxrwx 1 root root ... scsi-35001234 -> ../../sg2`
    Ký tự **`c`** và **`l`** ở đầu hai dòng có ý nghĩa gì?
+trả lời: c là character device và l là symlink
 3. File log `ima-agent.log` nặng 2 GB. Tại sao bạn **không nên** gõ `cat ima-agent.log`, và nên dùng lệnh nào thay thế để xem 100 dòng cuối hoặc tìm chữ `"timeout"` kèm 3 dòng trước/sau?
+trả lời: cat sẽ in toàn bộ file ra terminal, có thể không tìm thấy log hữu ích mà còn quá tải ram, .. dung lệnh grep để filter, 
 4. Trong 6 thư mục `/dev`, `/etc`, `/var/log`, `/proc`, `/sys`, `/ltfs`: nếu bạn muốn biết **ngay tại giây phút này** Linux đang mount những gì, bạn xem ở thư mục nào? Còn nếu muốn sửa file cấu hình để **lần reboot sau** tự động mount, bạn tìm ở thư mục nào?
-
+trả lời: /proc/mounts, sửa file cấu hình vào /etc
 ---
 
 ## Ghi chú cá nhân của tôi (Tự viết sau khi học xong Bài 01)
-- Điều số 1 tôi nhớ nhất: ...
-- Điều số 2 tôi nhớ nhất: ...
-- Điều còn lấn cấn cần hỏi lại: ...
+- Điều số 1 tôi nhớ nhất: Mọi thứ đều là file
+- Điều số 2 tôi nhớ nhất: Luyện dùng less trên file log thật
+- Điều còn lấn cấn cần hỏi lại: tạm chưa có

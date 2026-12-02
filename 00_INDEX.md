@@ -26,8 +26,8 @@
 ## Danh sách 20 Bài Học & Checklist Tiến Độ
 
 ### Phase 0 — Xóa mù Linux & Terminal (Từ con số 0)
-- [ ] **Bài 01**: [01_linux_filesystem_and_logs.md](phase0/01_linux_filesystem_and_logs.md) — Bản đồ Linux ("Mọi thứ đều là file") & Đọc/lọc log bằng CLI *(Đang học)*
-- [ ] **Bài 02**: `phase0/02_process_and_permissions.md` — Tiến trình (Process), PID, quyền hạn & `sudo`
+- [x] **Bài 01**: [01_linux_filesystem_and_logs.md](phase0/01_linux_filesystem_and_logs.md) — Bản đồ Linux ("Mọi thứ đều là file") & Đọc/lọc log bằng CLI
+- [ ] **Bài 02**: [02_process_and_permissions.md](phase0/02_process_and_permissions.md) — Tiến trình (Process), PID, quyền hạn & `sudo` *(Đang học)*
 - [ ] **Bài 03**: `phase0/03_systemd_and_mount.md` — Dịch vụ (`systemctl`, `journalctl`), ổ đĩa (`df`) & gắn thư mục (`mount`)
 
 ### Phase 1 — Linux OS Chuyên Sâu Cho Server Tape/Storage
