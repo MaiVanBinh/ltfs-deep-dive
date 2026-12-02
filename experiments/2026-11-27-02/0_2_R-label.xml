@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ltfslabel version="2.4.0">
+    <creator>IBM LTFS 2.4.9.1 (Prelim) - Linux - mkltfs</creator>
+    <formattime>2026-11-27T03:51:31.584988954Z</formattime>
+    <volumeuuid>9566a230-f564-4a4f-b3cd-d26073b78eac</volumeuuid>
+    <location>
+        <partition>a</partition>
+    </location>
+    <partitions>
+        <index>a</index>
+        <data>b</data>
+    </partitions>
+    <blocksize>524288</blocksize>
+    <compression>true</compression>
+</ltfslabel>

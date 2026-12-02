@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ltfsindex version="2.4.0">
+<creator>IBM LTFS 2.4.9.1 (Prelim) - Linux - mkltfs - Format</creator>
+<volumeuuid>9566a230-f564-4a4f-b3cd-d26073b78eac</volumeuuid>
+<generationnumber>1</generationnumber>
+<updatetime>2026-11-27T03:51:31.585722937Z</updatetime>
+<location>
+<partition>b</partition>
+<startblock>5</startblock>
+</location>
+<allowpolicyupdate>true</allowpolicyupdate>
+<highestfileuid>1</highestfileuid>
+<volumelockstate>unlocked</volumelockstate>
+<directory>
+<name/>
+<readonly>false</readonly>
+<creationtime>2026-11-27T03:51:31.584988954Z</creationtime>
+<changetime>2026-11-27T03:51:31.584988954Z</changetime>
+<modifytime>2026-11-27T03:51:31.584988954Z</modifytime>
+<accesstime>2026-11-27T03:51:31.584988954Z</accesstime>
+<backuptime>2026-11-27T03:51:31.584988954Z</backuptime>
+<fileuid>1</fileuid>
+<contents/>
+</directory>
+</ltfsindex>

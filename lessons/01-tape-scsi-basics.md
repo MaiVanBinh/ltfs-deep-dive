@@ -1,6 +1,6 @@
 # 01 · Băng từ & SCSI cơ bản
 
-**Thời lượng:** ~6 giờ · **Cần xong trước:** không
+**Thời lượng:** ~6 giờ · **Cần xong trước:** không · **Chưa biết bắt đầu từ đâu?** Làm theo [hướng dẫn từng bước](01-huong-dan.md).
 
 ## Mục tiêu
 - Giải thích được block, filemark, EOD, partition, locate/space và vì sao băng ghi tuần tự.
